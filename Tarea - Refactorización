@@ -1,0 +1,180 @@
+// Archivo: main.js
+
+// ISSUE Mostrar porcentajes junto con resultados #2
+
+const readline = require("readline");
+
+let elecciones = [];
+
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
+
+// FUNCIONES DEL MENU
+
+const menuOpciones = {
+  "1": { text: "Crear nueva elección", accion: crearEleccion },
+  "2": { text: "Agregar candidatos", accion: agregarCandidatos },
+  "3": { text: "Emitir voto", accion: emitirVoto },
+  "4": { text: "Ver resultados", accion: verResultados },
+  "5": { text: "Resultados detallados", accion: resultadoDetallado },
+  "6": {
+    text: "Salir",
+    accion: () => {
+      console.log(
+        "Gracias por usar el simulador de votación. ¡Hasta luego! :)"
+      );
+      rl.close();
+    },
+  },
+};
+
+function mainMenu() {
+  console.log("\n📋 Simulador de Votación");
+  Object.entries(menuOpciones).forEach(([clave, valor]) => {
+    console.log(`${clave}. ${valor.text}`);
+  });
+
+  rl.question("\nSeleccione una opción: ", (opcion) => {
+    opcionEscogida(opcion);
+  });
+}
+
+function opcionEscogida(opcion) {
+  if (menuOpciones[opcion]) {
+    menuOpciones[opcion].accion();
+  } else {
+    console.log("Opción inválida");
+    mainMenu();
+  }
+}
+
+//  OPCIONES DEL MENU
+
+function crearEleccion() {
+  rl.question("Nombre de la elección: ", (nombre) => {
+    elecciones.push({
+      nombre: nombre,
+      candidatos: [],
+    });
+    console.log(`Elección "${nombre}" creada.`);
+    mainMenu();
+  });
+}
+
+function agregarCandidatos() {
+  if (!hayEleccionActiva()) {
+    console.log("No hay elecciones creadas.");
+    mainMenu();
+    return;
+  }
+
+  rl.question("Nombre del candidato: ", (nombreCandidato) => {
+    const eleccion = obtenerEleccionActiva();
+    eleccion.candidatos.push({ nombre: nombreCandidato, votos: 0 });
+    console.log(
+      `Candidato "${nombreCandidato}" agregado a "${eleccion.nombre}".`
+    );
+    mainMenu();
+  });
+}
+
+function emitirVoto() {
+  if (!hayEleccionActiva()) {
+    console.log("No hay elecciones creadas.");
+    mainMenu();
+    return;
+  }
+
+  if (!hayCandidatos()) {
+    console.log("No hay candidatos registrados.");
+    mainMenu();
+    return;
+  }
+
+  const eleccion = obtenerEleccionActiva();
+
+  console.log(`\nElección: ${eleccion.nombre}`);
+  eleccion.candidatos.forEach((c, i) => {
+    console.log(`${i + 1}. ${c.nombre}`);
+  });
+
+  rl.question("Seleccione el número del candidato: ", (num) => {
+    const idx = parseInt(num, 10) - 1;
+
+    if (isNaN(idx) || idx < 0 || idx >= eleccion.candidatos.length) {
+      console.log("Candidato inválido.");
+    } else {
+      eleccion.candidatos[idx].votos++;
+      console.log(`Voto registrado para ${eleccion.candidatos[idx].nombre}`);
+    }
+    mainMenu();
+  });
+}
+
+function verResultados() {
+  if (!hayEleccionActiva()) {
+    console.log("No hay elecciones creadas.");
+    mainMenu();
+    return;
+  }
+
+  const eleccion = obtenerEleccionActiva();
+  console.log(`\n📊 Resultados para "${eleccion.nombre}":`);
+  eleccion.candidatos.forEach((c) => {
+    console.log(`- ${c.nombre}: ${c.votos} voto(s)`);
+  });
+  mainMenu();
+}
+
+function resultadoDetallado() {
+  if (!hayEleccionActiva()) {
+    console.log("No hay elecciones creadas.");
+    mainMenu();
+    return;
+  }
+
+  const eleccion = obtenerEleccionActiva();
+
+  if (eleccion.candidatos.length > 0) {
+    const totalVotos = eleccion.candidatos.reduce(
+      (acum, candidato) => acum + candidato.votos,
+      0
+    );
+
+    console.log(`\n📊 Resultados detallados para "${eleccion.nombre}":`);
+
+    eleccion.candidatos.forEach((candidato) => {
+      const porcentaje =
+        totalVotos === 0 ? 0 : (candidato.votos / totalVotos) * 100;
+      console.log(
+        `${candidato.nombre}: ${candidato.votos} voto(s) (${porcentaje.toFixed(
+          2
+        )}%)`
+      );
+    });
+  } else {
+    console.log("No hay candidatos en esta elección.");
+  }
+
+  mainMenu();
+}
+
+// FUNCIONES AUXILIARES
+
+function hayEleccionActiva() {
+  return elecciones.length > 0;
+}
+
+function hayCandidatos() {
+  if (!hayEleccionActiva()) return false;
+  const eleccion = obtenerEleccionActiva();
+  return eleccion.candidatos.length > 0;
+}
+
+function obtenerEleccionActiva() {
+  return elecciones[elecciones.length - 1];
+}
+
+mainMenu();
